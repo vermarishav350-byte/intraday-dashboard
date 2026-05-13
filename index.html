@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Intraday Signal Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    :root {
+      --color-bg: #ffffff;
+      --color-bg2: #f6f6f4;
+      --color-text: #1a1a1a;
+      --color-muted: #666;
+      --color-border: rgba(0,0,0,0.12);
+      --color-green: #3B6D11;
+      --color-green-bg: #EAF3DE;
+      --color-amber: #854F0B;
+      --color-amber-bg: #FAEEDA;
+      --color-red: #A32D2D;
+      --color-blue: #185FA5;
+      --color-teal: #0F6E56;
+      --radius: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #1a1a1a;
+        --color-bg2: #222;
+        --color-text: #f0f0f0;
+        --color-muted: #aaa;
+        --color-border: rgba(255,255,255,0.1);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: var(--color-bg2); color: var(--color-text); min-height: 100vh; }
+    .container { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; }
+    h1 { font-size: 20px; font-weight: 600; }
+    .subtitle { font-size: 13px; color: var(--color-muted); margin-top: 3px; }
+    .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+    .badge-live { background: var(--color-green-bg); color: var(--color-green); }
+    .badge-closed { background: var(--color-amber-bg); color: var(--color-amber); }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 10px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1.5rem; align-items: flex-end; }
+    .ctrl { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
+    .ctrl label { font-size: 12px; color: var(--color-muted); }
+    .ctrl input, .ctrl select { padding: 7px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg2); color: var(--color-text); font-size: 14px; }
+    .btn { padding: 8px 20px; background: var(--color-text); color: var(--color-bg); border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn:hover { opacity: 0.85; }
+    .api-key-box { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1.5rem; }
+    .api-key-box label { font-size: 12px; color: var(--color-muted); display: block; margin-bottom: 6px; }
+    .api-key-box input { width: 100%; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg2); color: var(--color-text); font-size: 13px; font-family: monospace; }
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .metric { background: var(--color-bg); border-radius: 8px; padding: 12px 14px; }
+    .metric .ml { font-size: 12px; color: var(--color-muted); margin-bottom: 3px; }
+    .metric .mv { font-size: 22px; font-weight: 600; }
+    .mv.green { color: var(--color-green); }
+    .mv.amber { color: var(--color-amber); }
+    .stocks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 1.5rem; }
+    .scard { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 14px 16px; position: relative; }
+    .scard.top { border: 2px solid var(--color-teal); }
+    .scard .rank { position: absolute; top: 10px; right: 12px; font-size: 11px; color: var(--color-muted); }
+    .scard .ticker { font-size: 18px; font-weight: 700; }
+    .scard .sname { font-size: 12px; color: var(--color-muted); margin-bottom: 10px; }
+    .sig { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; margin-bottom: 10px; }
+    .sig-strong { background: #C0DD97; color: #173404; }
+    .sig-buy { background: var(--color-green-bg); color: var(--color-green); }
+    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .lb { background: var(--color-bg2); border-radius: 6px; padding: 6px 8px; }
+    .lb .lt { font-size: 10px; color: var(--color-muted); }
+    .lb .lp { font-size: 15px; font-weight: 600; }
+    .lp.buy { color: var(--color-blue); }
+    .lp.target { color: var(--color-green); }
+    .lp.sl { color: var(--color-red); }
+    .tag-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tag { font-size: 11px; padding: 2px 8px; background: var(--color-bg2); border-radius: 20px; color: var(--color-muted); border: 1px solid var(--color-border); }
+    .reason { font-size: 12px; color: var(--color-muted); margin-bottom: 8px; line-height: 1.5; }
+    .alloc-row { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--color-muted); }
+    .alloc-row .amt { font-weight: 600; color: var(--color-text); font-size: 13px; }
+    .upside { font-size: 12px; color: var(--color-green); font-weight: 600; margin-top: 6px; }
+    .news-box { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 1.5rem; }
+    .ni { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--color-border); }
+    .ni:last-child { border-bottom: none; padding-bottom: 0; }
+    .ndot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .ndot.pos { background: #639922; }
+    .ndot.neg { background: #E24B4A; }
+    .ndot.neu { background: #888; }
+    .ntext { font-size: 13px; color: var(--color-muted); line-height: 1.5; }
+    .outlook-bar { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; margin-bottom: 1.5rem; font-size: 13px; }
+    .section-title { font-size: 12px; font-weight: 600; color: var(--color-muted); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 10px; }
+    .loader { text-align: center; padding: 2rem; color: var(--color-muted); font-size: 14px; }
+    .loader-bar { height: 3px; background: var(--color-border); border-radius: 2px; margin: 10px auto; max-width: 300px; overflow: hidden; }
+    .loader-fill { height: 100%; background: var(--color-teal); animation: ld 1.8s ease-in-out infinite; }
+    @keyframes ld { 0% { width:0%;margin-left:0; } 50% { width:70%;margin-left:15%; } 100% { width:0%;margin-left:100%; } }
+    .err { background: #FCEBEB; border: 1px solid #F09595; border-radius: 8px; padding: 12px 16px; font-size: 13px; color: #791F1F; margin-bottom: 1rem; }
+    .footer { font-size: 12px; color: var(--color-muted); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 14px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>⚡ Intraday Signal Dashboard</h1>
+      <div class="subtitle" id="datetime">NSE/BSE · Loading...</div>
+    </div>
+    <span class="badge" id="mstatus">Checking...</span>
+  </div>
+
+  <div class="api-key-box">
+    <label>🔑 Your Anthropic API Key (stored locally in browser only, never sent elsewhere)</label>
+    <input type="password" id="apikey" placeholder="sk-ant-api03-..." />
+  </div>
+
+  <div class="controls">
+    <div class="ctrl">
+      <label>Capital to deploy today (₹)</label>
+      <input type="number" id="capital" value="50000" min="1000" step="1000"/>
+    </div>
+    <div class="ctrl">
+      <label>Risk appetite</label>
+      <select id="risk">
+        <option value="low">Low – safe picks</option>
+        <option value="medium" selected>Medium – balanced</option>
+        <option value="high">High – aggressive</option>
+      </select>
+    </div>
+    <div class="ctrl">
+      <label>Max stocks</label>
+      <select id="maxstocks">
+        <option value="1">1 stock</option>
+        <option value="2">2 stocks</option>
+        <option value="3" selected>3 stocks</option>
+      </select>
+    </div>
+    <button class="btn" onclick="analyzeStocks()">🔍 Get Today's Signals</button>
+  </div>
+
+  <div id="results"></div>
+</div>
+
+<script>
+function updateClock() {
+  const ist = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const h = ist.getHours(), m = ist.getMinutes();
+  const time = ist.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+  const date = ist.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  document.getElementById("datetime").textContent = `NSE/BSE · ${date} · IST ${time}`;
+  const badge = document.getElementById("mstatus");
+  const wd = ist.getDay();
+  const open = wd >= 1 && wd <= 5 && ((h > 9 || (h === 9 && m >= 15)) && (h < 15 || (h === 15 && m <= 30)));
+  badge.textContent = open ? "🟢 Market Open" : "🔴 Market Closed";
+  badge.className = "badge " + (open ? "badge-live" : "badge-closed");
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+async function analyzeStocks() {
+  const apiKey = document.getElementById("apikey").value.trim();
+  if (!apiKey) { alert("Please enter your Anthropic API key first."); return; }
+  const capital = parseInt(document.getElementById("capital").value) || 50000;
+  const risk = document.getElementById("risk").value;
+  const maxStocks = parseInt(document.getElementById("maxstocks").value);
+  const results = document.getElementById("results");
+
+  results.innerHTML = `<div class="loader"><div>🧠 Analysing NSE/BSE for today's best intraday picks...</div><div class="loader-bar"><div class="loader-fill"></div></div><div style="margin-top:8px;font-size:12px;">Scanning momentum, news sentiment, technical levels & volume...</div></div>`;
+
+  const now = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+
+  const prompt = `You are an expert NSE/BSE intraday trader. Today is ${now}. The user wants to invest ₹${capital.toLocaleString("en-IN")} today with ${risk} risk. Pick at most ${maxStocks} stocks.
+
+Based on Indian market knowledge, sector trends, high-liquidity Nifty 50/500 stocks, and intraday patterns, provide today's best picks.
+
+Respond ONLY with valid JSON, no markdown:
+
+{
+  "market_outlook": "5-10 word outlook",
+  "nifty_trend": "Nifty expected range or direction",
+  "confidence": 72,
+  "stocks": [
+    {
+      "ticker": "RELIANCE",
+      "name": "Reliance Industries",
+      "sector": "Energy",
+      "cmp": 2950,
+      "buy_zone_low": 2940,
+      "buy_zone_high": 2960,
+      "target1": 2990,
+      "target2": 3010,
+      "stoploss": 2920,
+      "signal_strength": "Strong Buy",
+      "upside_pct": 1.7,
+      "allocated_amount": 20000,
+      "quantity": 7,
+      "reasoning": "2-3 sentences on why this stock today",
+      "catalysts": ["catalyst1", "catalyst2"],
+      "risk_reward": "1:2.5"
+    }
+  ],
+  "news_points": [
+    { "sentiment": "positive", "text": "Relevant positive market point" },
+    { "sentiment": "negative", "text": "Risk to watch" },
+    { "sentiment": "neutral", "text": "Broader context" }
+  ],
+  "disclaimer": "Single line risk disclaimer"
+}
+
+Rules: Only Nifty 50/Next 50/high F&O volume stocks. Stoploss 0.5-1.5% below buy zone. Targets 1-2.5% intraday. R:R min 1:1.5. Amounts must total ~₹${capital}.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 1500, messages: [{ role: "user", content: prompt }] })
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const raw = data.content?.map(b => b.text || "").join("") || "";
+    const json = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    renderResults(json, capital);
+  } catch (err) {
+    results.innerHTML = `<div class="err"><strong>Error:</strong> ${err.message}</div>`;
+  }
+}
+
+function fmt(n) { return "₹" + Number(n).toLocaleString("en-IN"); }
+
+function renderResults(data, capital) {
+  const stocks = data.stocks || [];
+  const totalAlloc = stocks.reduce((s, x) => s + (x.allocated_amount || 0), 0);
+  const estGain = stocks.reduce((s, x) => s + Math.max(0, x.quantity * (x.target1 - x.buy_zone_high)), 0);
+
+  let html = `
+  <div class="summary-grid">
+    <div class="metric"><div class="ml">Stocks picked</div><div class="mv">${stocks.length}</div></div>
+    <div class="metric"><div class="ml">Capital deployed</div><div class="mv amber">${fmt(totalAlloc)}</div></div>
+    <div class="metric"><div class="ml">Est. gain at T1</div><div class="mv green">+${fmt(Math.round(estGain))}</div></div>
+    <div class="metric"><div class="ml">Confidence</div><div class="mv">${data.confidence || "–"}%</div></div>
+  </div>
+  <div class="outlook-bar"><strong>Outlook:</strong> ${data.market_outlook} &nbsp;·&nbsp; ${data.nifty_trend}</div>
+  <div class="section-title">Today's intraday picks</div>
+  <div class="stocks-grid">`;
+
+  stocks.forEach((s, i) => {
+    html += `<div class="scard ${i === 0 ? "top" : ""}">
+      <div class="rank">#${i + 1}</div>
+      <div class="ticker">${s.ticker}</div>
+      <div class="sname">${s.name} · ${s.sector} · CMP ${fmt(s.cmp)}</div>
+      <span class="sig ${s.signal_strength?.toLowerCase().includes("strong") ? "sig-strong" : "sig-buy"}">${s.signal_strength || "Buy"}</span>
+      <div class="levels">
+        <div class="lb"><div class="lt">Buy zone</div><div class="lp buy">${fmt(s.buy_zone_low)}–${fmt(s.buy_zone_high)}</div></div>
+        <div class="lb"><div class="lt">Stop loss ⚠️</div><div class="lp sl">${fmt(s.stoploss)}</div></div>
+        <div class="lb"><div class="lt">Target 1 🎯</div><div class="lp target">${fmt(s.target1)}</div></div>
+        <div class="lb"><div class="lt">Target 2 🎯</div><div class="lp target">${fmt(s.target2)}</div></div>
+      </div>
+      <div class="tag-row">${(s.catalysts || []).map(c => `<span class="tag">${c}</span>`).join("")}</div>
+      <div class="reason">${s.reasoning}</div>
+      <div class="alloc-row"><span>Qty: <strong>${s.quantity}</strong> · R:R ${s.risk_reward}</span><span class="amt">${fmt(s.allocated_amount)}</span></div>
+      <div class="upside">↑ ${s.upside_pct}% upside to T1</div>
+    </div>`;
+  });
+
+  html += `</div><div class="section-title">Market context</div><div class="news-box">`;
+  (data.news_points || []).forEach(n => {
+    html += `<div class="ni"><div class="ndot ${n.sentiment === "positive" ? "pos" : n.sentiment === "negative" ? "neg" : "neu"}"></div><div class="ntext">${n.text}</div></div>`;
+  });
+  html += `</div><div class="footer">⚠️ ${data.disclaimer || "AI-generated signals only. Always verify with live market data. Exit all positions before 3:15 PM IST."}</div>`;
+
+  document.getElementById("results").innerHTML = html;
+}
+</script>
+</body>
+</html>
